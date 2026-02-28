@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}홈 - 해상교통 분석 플랫폼{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="bi bi-folder"></i> 프로젝트 목록</h2>
+    </div>
+    <div class="col-auto">
+        <a href="/project/create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> 새 프로젝트
+        </a>
+    </div>
+</div>
+
+<!-- 필터 -->
+<div class="row mb-3">
+    <div class="col-md-4">
+        <div class="btn-group w-100" role="group">
+            <button class="btn btn-outline-primary active" onclick="filterProjects('all')">전체</button>
+            <button class="btn btn-outline-success" onclick="filterProjects('진행중')">진행중</button>
+            <button class="btn btn-outline-secondary" onclick="filterProjects('완료')">완료</button>
+        </div>
+    </div>
+</div>
+
+<div class="row" id="projectList">
+    {% for project in projects %}
+    <div class="col-md-4 mb-3 project-card" data-status="{{ project.status }}">
+        <div class="card h-100 shadow-sm hover-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">{{ project.name }}</h5>
+                    {% if project.status == '진행중' %}
+                    <span class="badge bg-success">진행중</span>
+                    {% else %}
+                    <span class="badge bg-secondary">완료</span>
+                    {% endif %}
+                </div>
+                <p class="card-text text-muted small">{{ project.description or '설명 없음' }}</p>
+                <div class="small text-muted">
+                    <div><i class="bi bi-calendar"></i> {{ project.start_date }} ~ {{ project.end_date }}</div>
+                    <div><i class="bi bi-geo-alt"></i>
+                        위도 {{ "%.4f"|format(project.min_lat) }}~{{ "%.4f"|format(project.max_lat) }},
+                        경도 {{ "%.4f"|format(project.min_lon) }}~{{ "%.4f"|format(project.max_lon) }}
+                    </div>
+                    <div><i class="bi bi-clock"></i> {{ project.created_at }}</div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent">
+                <div class="d-flex justify-content-between">
+                    <a href="/project/{{ project.id }}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-eye"></i> 열기
+                    </a>
+                    <div>
+                        <a href="/project/{{ project.id }}/settings" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-gear"></i>
+                        </a>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteProject({{ project.id }})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not projects %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+            <h4 class="text-muted mt-3">프로젝트가 없습니다</h4>
+            <p class="text-muted">새 프로젝트를 만들어 시작하세요.</p>
+            <a href="/project/create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> 새 프로젝트 만들기
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function filterProjects(status) {
+    document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+
+    document.querySelectorAll('.project-card').forEach(card => {
+        if (status === 'all' || card.dataset.status === status) {
+            card.style.display = '';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+function deleteProject(id) {
+    if (!confirm('정말 이 프로젝트를 삭제하시겠습니까? 모든 데이터가 삭제됩니다.')) return;
+    fetch(`/project/${id}`, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) location.reload();
+        });
+}
+</script>
+{% endblock %}

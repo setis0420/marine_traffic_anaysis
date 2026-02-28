@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}프로젝트 설정 - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h3><i class="bi bi-gear"></i> 프로젝트 설정</h3>
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="post" action="/project/{{ project.id }}/settings">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">프로젝트명</label>
+                        <input type="text" class="form-control" name="name" value="{{ project.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">설명</label>
+                        <textarea class="form-control" name="description" rows="3">{{ project.description or '' }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">상태</label>
+                        <select class="form-select" name="status">
+                            <option value="진행중" {{ 'selected' if project.status == '진행중' }}>진행중</option>
+                            <option value="완료" {{ 'selected' if project.status == '완료' }}>완료</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">분석 기간</label>
+                        <div class="row">
+                            <div class="col">
+                                <input type="date" class="form-control" value="{{ project.start_date }}" disabled>
+                            </div>
+                            <div class="col">
+                                <input type="date" class="form-control" value="{{ project.end_date }}" disabled>
+                            </div>
+                        </div>
+                        <small class="text-muted">분석 기간은 변경할 수 없습니다.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">분석 범위</label>
+                        <div class="small text-muted">
+                            위도: {{ "%.4f"|format(project.min_lat) }} ~ {{ "%.4f"|format(project.max_lat) }}<br>
+                            경도: {{ "%.4f"|format(project.min_lon) }} ~ {{ "%.4f"|format(project.max_lon) }}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-lg"></i> 저장
+                    </button>
+                </form>
+
+                <hr>
+
+                <button class="btn btn-outline-warning w-100 mb-2" onclick="reloadData()">
+                    <i class="bi bi-arrow-clockwise"></i> AIS 데이터 다시 로드
+                </button>
+
+                <a href="/project/{{ project.id }}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> 프로젝트로 돌아가기
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function reloadData() {
+    if (!confirm('AIS 데이터를 다시 로드하시겠습니까? 기존 데이터가 삭제됩니다.')) return;
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 로딩 중...';
+
+    fetch('/project/{{ project.id }}/reload-data', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            alert(data.message);
+            location.reload();
+        })
+        .catch(() => {
+            alert('데이터 로드 실패');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> AIS 데이터 다시 로드';
+        });
+}
+</script>
+{% endblock %}

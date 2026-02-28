@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}새 프로젝트 - 해상교통 분석 플랫폼{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-5">
+        <h3><i class="bi bi-plus-circle"></i> 새 프로젝트</h3>
+        <form method="post" action="/project/create" id="createForm">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">프로젝트명 *</label>
+                        <input type="text" class="form-control" name="name" required
+                               placeholder="예: 부산항 교통분석 2026">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">설명</label>
+                        <textarea class="form-control" name="description" rows="2"
+                                  placeholder="프로젝트 설명을 입력하세요"></textarea>
+                    </div>
+
+                    <h6 class="fw-bold mt-4"><i class="bi bi-calendar-range"></i> 분석 기간</h6>
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label class="form-label">시작일 *</label>
+                            <input type="date" class="form-control" name="start_date" required>
+                        </div>
+                        <div class="col">
+                            <label class="form-label">종료일 *</label>
+                            <input type="date" class="form-control" name="end_date" required>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold mt-4"><i class="bi bi-geo-alt"></i> 분석 범위</h6>
+                    <p class="text-muted small">지도에서 드래그하여 영역을 선택하거나 직접 입력하세요.</p>
+                    <div class="row mb-2">
+                        <div class="col">
+                            <label class="form-label">최소 위도 *</label>
+                            <input type="number" class="form-control" name="min_lat" id="min_lat"
+                                   step="0.0001" required placeholder="33.0000">
+                        </div>
+                        <div class="col">
+                            <label class="form-label">최대 위도 *</label>
+                            <input type="number" class="form-control" name="max_lat" id="max_lat"
+                                   step="0.0001" required placeholder="38.0000">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label class="form-label">최소 경도 *</label>
+                            <input type="number" class="form-control" name="min_lon" id="min_lon"
+                                   step="0.0001" required placeholder="124.0000">
+                        </div>
+                        <div class="col">
+                            <label class="form-label">최대 경도 *</label>
+                            <input type="number" class="form-control" name="max_lon" id="max_lon"
+                                   step="0.0001" required placeholder="132.0000">
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary w-100" id="submitBtn">
+                        <i class="bi bi-check-lg"></i> 프로젝트 생성 및 데이터 로드
+                    </button>
+                    <a href="/" class="btn btn-outline-secondary w-100 mt-2">취소</a>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <i class="bi bi-map"></i> 영역 선택 (드래그하여 범위 지정)
+            </div>
+            <div class="card-body p-0">
+                <div id="areaMap" style="height: 600px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 한반도 중심 지도
+    const map = new ol.Map({
+        target: 'areaMap',
+        layers: [
+            new ol.layer.Tile({
+                source: new ol.source.OSM()
+            })
+        ],
+        view: new ol.View({
+            center: ol.proj.fromLonLat([128.0, 35.5]),
+            zoom: 7
+        })
+    });
+
+    // 영역 선택용 벡터 레이어
+    const vectorSource = new ol.source.Vector();
+    const vectorLayer = new ol.layer.Vector({
+        source: vectorSource,
+        style: new ol.style.Style({
+            fill: new ol.style.Fill({ color: 'rgba(0, 123, 255, 0.15)' }),
+            stroke: new ol.style.Stroke({ color: '#007bff', width: 2, lineDash: [5, 5] })
+        })
+    });
+    map.addLayer(vectorLayer);
+
+    // DragBox 인터랙션
+    const dragBox = new ol.interaction.DragBox({
+        condition: ol.events.condition.always
+    });
+    map.addInteraction(dragBox);
+
+    dragBox.on('boxend', function() {
+        const extent = dragBox.getGeometry().getExtent();
+        const bottomLeft = ol.proj.toLonLat([extent[0], extent[1]]);
+        const topRight = ol.proj.toLonLat([extent[2], extent[3]]);
+
+        document.getElementById('min_lon').value = bottomLeft[0].toFixed(4);
+        document.getElementById('min_lat').value = bottomLeft[1].toFixed(4);
+        document.getElementById('max_lon').value = topRight[0].toFixed(4);
+        document.getElementById('max_lat').value = topRight[1].toFixed(4);
+
+        // 선택 영역 표시
+        vectorSource.clear();
+        const feature = new ol.Feature({
+            geometry: ol.geom.Polygon.fromExtent(extent)
+        });
+        vectorSource.addFeature(feature);
+    });
+
+    // 폼 제출 시 로딩 표시
+    document.getElementById('createForm').addEventListener('submit', function() {
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 데이터 로드 중...';
+    });
+});
+</script>
+{% endblock %}

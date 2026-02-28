@@ -1,0 +1,137 @@
+/* 해상교통 분석 플랫폼 스타일 */
+
+body {
+    font-family: '맑은 고딕', 'Malgun Gothic', sans-serif;
+    background-color: #f5f7fa;
+}
+
+.navbar-brand {
+    font-weight: bold;
+}
+
+.hover-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.hover-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12) !important;
+}
+
+/* 선종 컬러 도트 */
+.ship-type-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 4px;
+}
+.ship-type-dot[data-category="Cargo"] { background-color: #2196F3; }
+.ship-type-dot[data-category="Tanker"] { background-color: #F44336; }
+.ship-type-dot[data-category="Passenger"] { background-color: #4CAF50; }
+.ship-type-dot[data-category="Fishing"] { background-color: #FF9800; }
+.ship-type-dot[data-category="Tug"] { background-color: #9C27B0; }
+.ship-type-dot[data-category="Towing"] { background-color: #9C27B0; }
+.ship-type-dot[data-category="HSC"] { background-color: #00BCD4; }
+.ship-type-dot[data-category="Pilot"] { background-color: #607D8B; }
+.ship-type-dot[data-category="SAR"] { background-color: #E91E63; }
+.ship-type-dot[data-category="Military"] { background-color: #795548; }
+.ship-type-dot[data-category="Sailing"] { background-color: #8BC34A; }
+.ship-type-dot[data-category="Pleasure"] { background-color: #CDDC39; }
+.ship-type-dot[data-category="Dredging"] { background-color: #FF5722; }
+.ship-type-dot[data-category="WIG"] { background-color: #3F51B5; }
+.ship-type-dot[data-category="Other"] { background-color: #9E9E9E; }
+.ship-type-dot[data-category="Unknown"] { background-color: #BDBDBD; }
+
+/* 지도 오버레이 */
+.ol-popup {
+    position: absolute;
+    background-color: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    padding: 10px;
+    border-radius: 8px;
+    min-width: 200px;
+    font-size: 12px;
+}
+.ol-popup::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 10px 10px 0;
+    border-style: solid;
+    border-color: white transparent transparent;
+}
+.ol-popup-closer {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    color: #999;
+}
+
+/* 게이트라인 정보 카드 */
+.gate-info-card {
+    border-left: 3px solid #ff5722;
+    padding: 8px;
+    margin-bottom: 8px;
+    background: #fff8f5;
+    border-radius: 4px;
+    font-size: 12px;
+}
+.gate-info-card .gate-name {
+    font-weight: bold;
+    color: #ff5722;
+}
+
+/* 테이블 스타일 */
+#shipTable th {
+    font-size: 12px;
+    white-space: nowrap;
+}
+#shipTable td {
+    font-size: 11px;
+    vertical-align: middle;
+}
+
+/* 지도 컨트롤 */
+.map-control-btn {
+    position: absolute;
+    z-index: 100;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12px;
+}
+.map-control-btn:hover {
+    background: #f0f0f0;
+}
+
+/* 게이트라인 그리기 모드 안내 */
+.gate-draw-hint {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: rgba(255, 87, 34, 0.9);
+    color: white;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+/* 스크롤바 */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #aaa; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #888; }
+
+/* 카드 헤더 */
+.card-header {
+    font-size: 13px;
+    font-weight: bold;
+}
