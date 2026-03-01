@@ -70,8 +70,8 @@ python main.py
 또는 Windows에서 `server_start.bat` 더블클릭
 
 ### 4. 접속
-- 로컬: http://localhost:8600
-- 외부: http://203.253.202.159:8600
+- 로컬: http://localhost:8090
+- 외부: http://203.253.202.159:8090
 - 기본 계정: `admin` / `admin`
 
 ## AIS DB 구조

@@ -7,7 +7,7 @@ load_dotenv()
 class Settings:
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
     APP_HOST: str = os.getenv("APP_HOST", "0.0.0.0")
-    APP_PORT: int = int(os.getenv("APP_PORT", "8600"))
+    APP_PORT: int = int(os.getenv("APP_PORT", "8090"))
 
     # AIS PostgreSQL DB
     AIS_DB_HOST: str = os.getenv("AIS_DB_HOST", "192.168.0.21")

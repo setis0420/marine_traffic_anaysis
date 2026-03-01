@@ -140,35 +140,38 @@ def fetch_ais_data(start_date, end_date, min_lat, max_lat, min_lon, max_lon,
         mmsi_set = set(r["mmsi"] for r in all_rows)
         print(f"  고유 선박 수: {len(mmsi_set)}")
 
-        # 정적 테이블에서 선박 정보 매칭
-        static_tables = _get_static_tables(start_date, end_date)
-        ship_info = {}  # mmsi → {shipname, shiptypecode, imo_num}
+        # shipinfo 테이블에서 선박 정보 매칭
+        ship_info = {}  # mmsi → {shipname, shiptype, imo_num, ...}
 
-        for stable in static_tables:
-            if not _check_table_exists(cursor, stable):
-                continue
-
-            # MMSI 목록을 배치로 조회
-            mmsi_list = list(mmsi_set - set(ship_info.keys()))
-            if not mmsi_list:
-                break
-
-            # 큰 IN 절 대신 배치 처리
-            batch_size = 500
-            for i in range(0, len(mmsi_list), batch_size):
-                batch = mmsi_list[i:i + batch_size]
-                placeholders = ",".join(["%s"] * len(batch))
-                query = f"""
-                    SELECT DISTINCT ON (mmsi)
-                        mmsi, shipname, shiptypecode, imo_num
-                    FROM {stable}
-                    WHERE mmsi IN ({placeholders})
-                    ORDER BY mmsi, datetime DESC
-                """
+        mmsi_list = list(mmsi_set)
+        batch_size = 500
+        for i in range(0, len(mmsi_list), batch_size):
+            batch = mmsi_list[i:i + batch_size]
+            placeholders = ",".join(["%s"] * len(batch))
+            query = f"""
+                SELECT mmsi, shipname, shiptype, imo_num, dim_a, dim_b, loa
+                FROM shipinfo
+                WHERE mmsi IN ({placeholders})
+            """
+            try:
                 cursor.execute(query, batch)
-                for row in cursor.fetchall():
-                    row = dict(row)
-                    ship_info[row["mmsi"]] = row
+            except Exception as e:
+                conn.rollback()
+                print(f"  shipinfo 조회 실패: {e}")
+                break
+            for row in cursor.fetchall():
+                row = dict(row)
+                # 선박 길이: loa 우선, 없으면 dim_a + dim_b
+                loa = row.get("loa")
+                if loa and loa > 0:
+                    row["ship_length"] = loa
+                else:
+                    a = row.get("dim_a") or 0
+                    b = row.get("dim_b") or 0
+                    row["ship_length"] = (a + b) if (a + b) > 0 else None
+                # 컬럼명 호환: shiptype → shiptypecode
+                row["shiptypecode"] = row.get("shiptype")
+                ship_info[row["mmsi"]] = row
 
         print(f"  선박 정보 매칭: {len(ship_info)}척")
 
@@ -187,6 +190,7 @@ def fetch_ais_data(start_date, end_date, min_lat, max_lat, min_lon, max_lon,
                 "heading": row["heading"] if row["heading"] is not None and row["heading"] < 360 else None,
                 "ship_type_code": info.get("shiptypecode"),
                 "nav_status": row["nav_status"],
+                "ship_length": info.get("ship_length"),
                 "timestamp": str(row["datetime"])
             })
 

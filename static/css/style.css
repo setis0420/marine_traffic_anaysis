@@ -135,3 +135,200 @@ body {
     font-size: 13px;
     font-weight: bold;
 }
+
+/* 마우스 좌표 표시 */
+.mouse-coords {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: monospace;
+    pointer-events: none;
+}
+
+/* 시간대별 바 차트 */
+.hour-chart {
+    display: flex;
+    align-items: flex-end;
+    height: 40px;
+    gap: 1px;
+    margin-top: 2px;
+}
+.hour-bar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    position: relative;
+}
+.hour-bar-fill {
+    width: 100%;
+    background: #FF5722;
+    border-radius: 1px 1px 0 0;
+    min-height: 0;
+    transition: height 0.2s;
+    margin-top: auto;
+}
+.hour-bar span {
+    font-size: 7px;
+    color: #999;
+    line-height: 1;
+    margin-top: 1px;
+}
+.hour-bar:nth-child(even) span {
+    display: none;
+}
+
+/* 다각형 분석 영역 카드 */
+.polygon-info-card {
+    border-left: 3px solid #ff5722;
+    padding: 8px;
+    margin-bottom: 8px;
+    background: #fff8f5;
+    border-radius: 4px;
+    font-size: 12px;
+}
+.polygon-info-card .polygon-name {
+    font-weight: bold;
+    color: #ff5722;
+}
+
+/* 속력별 수평 바 차트 */
+.speed-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 2px;
+    font-size: 11px;
+}
+.speed-label {
+    width: 55px;
+    text-align: right;
+    flex-shrink: 0;
+    color: #666;
+}
+.speed-bar-bg {
+    flex: 1;
+    height: 10px;
+    background: #f0f0f0;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.speed-bar-fill {
+    height: 100%;
+    background: #2196F3;
+    border-radius: 2px;
+    transition: width 0.3s;
+}
+.speed-count {
+    width: 35px;
+    text-align: right;
+    flex-shrink: 0;
+    color: #333;
+    font-weight: bold;
+}
+
+/* 2레벨 선종 필터 그룹 */
+.ship-group {
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    margin-bottom: 4px;
+}
+.ship-group-header {
+    display: flex;
+    align-items: center;
+    padding: 5px 8px;
+    background: #f8f9fa;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    user-select: none;
+    gap: 6px;
+}
+.ship-group-header:hover {
+    background: #e9ecef;
+}
+.ship-group-header input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+}
+.ship-group-arrow {
+    font-size: 10px;
+    transition: transform 0.2s;
+    color: #666;
+}
+.ship-group-arrow.collapsed {
+    transform: rotate(-90deg);
+}
+.ship-group-body {
+    padding: 4px 8px 4px 28px;
+    border-top: 1px solid #e9ecef;
+    background: #fff;
+}
+.ship-group-body label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    margin-bottom: 2px;
+    cursor: pointer;
+    padding: 1px 0;
+}
+.ship-group-body label:hover {
+    background: #f8f9fa;
+    border-radius: 2px;
+}
+.ship-group-body label input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    cursor: pointer;
+}
+
+/* 길이 필터 프리셋 버튼 */
+.btn-xs {
+    padding: 1px 6px;
+    font-size: 10px;
+    line-height: 1.5;
+    border-radius: 3px;
+}
+
+/* 레이어 선택 버튼 */
+.layer-btn.active {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #fff;
+}
+
+/* 사이드바 패널 접기/펼치기 */
+.sidebar-panel {
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+.panel-toggle {
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.panel-toggle:hover {
+    filter: brightness(1.1);
+}
+.panel-arrow {
+    transition: transform 0.25s;
+    font-size: 11px;
+    margin-left: auto;
+}
+.panel-toggle.collapsed .panel-arrow {
+    transform: rotate(180deg);
+}

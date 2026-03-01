@@ -4,123 +4,380 @@
 {% block content %}
 <div class="row">
     <!-- 좌측: 컨트롤 패널 -->
-    <div class="col-md-3">
+    <div class="col-md-3 sidebar-panel">
         <!-- 프로젝트 정보 -->
-        <div class="card shadow-sm mb-3">
-            <div class="card-header bg-primary text-white py-2">
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle" data-bs-toggle="collapse" data-bs-target="#panelInfo">
                 <i class="bi bi-info-circle"></i> 프로젝트 정보
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
             </div>
-            <div class="card-body small">
-                <div><strong>기간:</strong> {{ project.start_date }} ~ {{ project.end_date }}</div>
-                <div><strong>상태:</strong>
-                    <span class="badge {{ 'bg-success' if project.status == '진행중' else 'bg-secondary' }}">
-                        {{ project.status }}
-                    </span>
+            <div class="collapse show" id="panelInfo">
+                <div class="card-body small">
+                    <div><strong>기간:</strong> {{ project.start_date }} ~ {{ project.end_date }}</div>
+                    <div><strong>상태:</strong>
+                        <span class="badge {{ 'bg-success' if project.status == '진행중' else 'bg-secondary' }}">
+                            {{ project.status }}
+                        </span>
+                    </div>
+                    <div><strong>리샘플링:</strong> {{ project.resample_minutes or 5 }}분 간격</div>
+                    <div class="mt-2"><strong>총 항적:</strong> {{ "{:,}".format(stats.total_points) }}건</div>
+                    <div><strong>선박 수:</strong> {{ "{:,}".format(stats.total_ships) }}척</div>
                 </div>
-                <div class="mt-2"><strong>총 항적:</strong> {{ "{:,}".format(stats.total_points) }}건</div>
-                <div><strong>선박 수:</strong> {{ "{:,}".format(stats.total_ships) }}척</div>
             </div>
         </div>
 
-        <!-- 선종 필터 -->
-        <div class="card shadow-sm mb-3">
-            <div class="card-header bg-primary text-white py-2">
+        <!-- 선종 필터 (2레벨) -->
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle" data-bs-toggle="collapse" data-bs-target="#panelShipType">
                 <i class="bi bi-funnel"></i> 선종 필터
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
             </div>
-            <div class="card-body" style="max-height: 250px; overflow-y: auto;">
+            <div class="collapse show" id="panelShipType">
+            <div class="card-body p-2" style="max-height: 300px; overflow-y: auto;">
                 <div class="form-check mb-1">
                     <input class="form-check-input" type="checkbox" id="selectAll" checked onchange="toggleAllTypes(this)">
-                    <label class="form-check-label fw-bold" for="selectAll">전체 선택</label>
+                    <label class="form-check-label fw-bold small" for="selectAll">전체 선택</label>
                 </div>
                 <hr class="my-1">
-                {% for cat in ship_categories %}
-                <div class="form-check mb-1">
-                    <input class="form-check-input ship-type-check" type="checkbox"
-                           value="{{ cat.category }}" id="type_{{ cat.category }}" checked>
-                    <label class="form-check-label small" for="type_{{ cat.category }}">
-                        <span class="ship-type-dot" data-category="{{ cat.category }}"></span>
-                        {{ cat.category_kr }} ({{ cat.category }})
+                <!-- 화물선 그룹 -->
+                <div class="ship-group">
+                    <div class="ship-group-header" onclick="toggleGroup('grp_cargo')">
+                        <input type="checkbox" checked class="ship-group-check"
+                               data-group="grp_cargo" onchange="toggleGroupCheck(this)" onclick="event.stopPropagation()">
+                        <span>화물선</span>
+                        <i class="bi bi-chevron-down ship-group-arrow ms-auto" id="arrow_grp_cargo"></i>
+                    </div>
+                    <div class="ship-group-body" id="grp_cargo">
+                        <label><input type="checkbox" class="ship-type-check" value="Cargo" checked data-group="grp_cargo"> <span class="ship-type-dot" data-category="Cargo"></span>화물선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Tanker" checked data-group="grp_cargo"> <span class="ship-type-dot" data-category="Tanker"></span>유조선</label>
+                    </div>
+                </div>
+                <!-- 여객선 그룹 -->
+                <div class="ship-group">
+                    <div class="ship-group-header" onclick="toggleGroup('grp_passenger')">
+                        <input type="checkbox" checked class="ship-group-check"
+                               data-group="grp_passenger" onchange="toggleGroupCheck(this)" onclick="event.stopPropagation()">
+                        <span>여객선</span>
+                        <i class="bi bi-chevron-down ship-group-arrow ms-auto" id="arrow_grp_passenger"></i>
+                    </div>
+                    <div class="ship-group-body" id="grp_passenger">
+                        <label><input type="checkbox" class="ship-type-check" value="Passenger" checked data-group="grp_passenger"> <span class="ship-type-dot" data-category="Passenger"></span>여객선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Pleasure" checked data-group="grp_passenger"> <span class="ship-type-dot" data-category="Pleasure"></span>유선</label>
+                    </div>
+                </div>
+                <!-- 예부선 그룹 -->
+                <div class="ship-group">
+                    <div class="ship-group-header" onclick="toggleGroup('grp_tug')">
+                        <input type="checkbox" checked class="ship-group-check"
+                               data-group="grp_tug" onchange="toggleGroupCheck(this)" onclick="event.stopPropagation()">
+                        <span>예부선</span>
+                        <i class="bi bi-chevron-down ship-group-arrow ms-auto" id="arrow_grp_tug"></i>
+                    </div>
+                    <div class="ship-group-body" id="grp_tug">
+                        <label><input type="checkbox" class="ship-type-check" value="Towing" checked data-group="grp_tug"> <span class="ship-type-dot" data-category="Towing"></span>예인선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Tug" checked data-group="grp_tug"> <span class="ship-type-dot" data-category="Tug"></span>예인선(Tug)</label>
+                    </div>
+                </div>
+                <!-- 관공선 그룹 -->
+                <div class="ship-group">
+                    <div class="ship-group-header" onclick="toggleGroup('grp_gov')">
+                        <input type="checkbox" checked class="ship-group-check"
+                               data-group="grp_gov" onchange="toggleGroupCheck(this)" onclick="event.stopPropagation()">
+                        <span>관공선</span>
+                        <i class="bi bi-chevron-down ship-group-arrow ms-auto" id="arrow_grp_gov"></i>
+                    </div>
+                    <div class="ship-group-body" id="grp_gov">
+                        <label><input type="checkbox" class="ship-type-check" value="Anti-pollution" checked data-group="grp_gov"> <span class="ship-type-dot" data-category="Other"></span>오염방제선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Law Enforcement" checked data-group="grp_gov"> <span class="ship-type-dot" data-category="Other"></span>법집행선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Medical" checked data-group="grp_gov"> <span class="ship-type-dot" data-category="Other"></span>의료선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Military" checked data-group="grp_gov"> <span class="ship-type-dot" data-category="Military"></span>군사작전선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Port Tender" checked data-group="grp_gov"> <span class="ship-type-dot" data-category="Other"></span>항만서비스선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="SAR" checked data-group="grp_gov"> <span class="ship-type-dot" data-category="SAR"></span>수색구조선</label>
+                    </div>
+                </div>
+                <!-- 어선 그룹 -->
+                <div class="ship-group">
+                    <div class="ship-group-header" onclick="toggleGroup('grp_fishing')">
+                        <input type="checkbox" checked class="ship-group-check"
+                               data-group="grp_fishing" onchange="toggleGroupCheck(this)" onclick="event.stopPropagation()">
+                        <span>어선</span>
+                        <i class="bi bi-chevron-down ship-group-arrow ms-auto" id="arrow_grp_fishing"></i>
+                    </div>
+                    <div class="ship-group-body" id="grp_fishing">
+                        <label><input type="checkbox" class="ship-type-check" value="Fishing" checked data-group="grp_fishing"> <span class="ship-type-dot" data-category="Fishing"></span>어선</label>
+                    </div>
+                </div>
+                <!-- 기타선 그룹 -->
+                <div class="ship-group">
+                    <div class="ship-group-header" onclick="toggleGroup('grp_other')">
+                        <input type="checkbox" checked class="ship-group-check"
+                               data-group="grp_other" onchange="toggleGroupCheck(this)" onclick="event.stopPropagation()">
+                        <span>기타선</span>
+                        <i class="bi bi-chevron-down ship-group-arrow ms-auto" id="arrow_grp_other"></i>
+                    </div>
+                    <div class="ship-group-body" id="grp_other">
+                        <label><input type="checkbox" class="ship-type-check" value="Unknown" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Unknown"></span>미분류</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Diving" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Other"></span>잠수작업선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Dredging" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Dredging"></span>준설선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="HSC" checked data-group="grp_other"> <span class="ship-type-dot" data-category="HSC"></span>고속선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Local Vessel" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Other"></span>현지선박</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Other" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Other"></span>기타</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Pilot" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Pilot"></span>도선선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Sailing" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Sailing"></span>범선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="Special" checked data-group="grp_other"> <span class="ship-type-dot" data-category="Other"></span>특수선</label>
+                        <label><input type="checkbox" class="ship-type-check" value="WIG" checked data-group="grp_other"> <span class="ship-type-dot" data-category="WIG"></span>수면비행선</label>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- 기간 필터 -->
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelDate">
+                <i class="bi bi-calendar-range"></i> 기간 필터
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
+            </div>
+            <div class="collapse" id="panelDate">
+                <div class="card-body small">
+                    <div class="mb-2">
+                        <label class="form-label mb-0">시작일</label>
+                        <input type="date" class="form-control form-control-sm" id="filterStartDate"
+                               value="{{ project.start_date }}" min="{{ project.start_date }}" max="{{ project.end_date }}"
+                               onchange="applyFilter()">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label mb-0">종료일</label>
+                        <input type="date" class="form-control form-control-sm" id="filterEndDate"
+                               value="{{ project.end_date }}" min="{{ project.start_date }}" max="{{ project.end_date }}"
+                               onchange="applyFilter()">
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetDateFilter()">
+                        <i class="bi bi-arrow-counterclockwise"></i> 기간 초기화
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 길이 필터 -->
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelLength">
+                <i class="bi bi-rulers"></i> 길이(LOA) 필터
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
+            </div>
+            <div class="collapse" id="panelLength">
+                <div class="card-body small">
+                    <div class="mb-2">
+                        <div class="d-flex gap-1 align-items-center">
+                            <input type="number" class="form-control form-control-sm" id="filterMinLength"
+                                   placeholder="최소" min="0" step="1" onchange="applyFilter()">
+                            <span>~</span>
+                            <input type="number" class="form-control form-control-sm" id="filterMaxLength"
+                                   placeholder="최대" min="0" step="1" onchange="applyFilter()">
+                            <span class="text-nowrap">m</span>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-1 flex-wrap" id="lengthPresets">
+                        <button class="btn btn-outline-secondary btn-xs" onclick="setLengthFilter(0, 30)">~30m</button>
+                        <button class="btn btn-outline-secondary btn-xs" onclick="setLengthFilter(30, 100)">30~100m</button>
+                        <button class="btn btn-outline-secondary btn-xs" onclick="setLengthFilter(100, 200)">100~200m</button>
+                        <button class="btn btn-outline-secondary btn-xs" onclick="setLengthFilter(200, 9999)">200m~</button>
+                        <button class="btn btn-outline-secondary btn-xs" onclick="setLengthFilter('', '')">전체</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 지도 레이어 -->
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelLayer">
+                <i class="bi bi-layers"></i> 지도 레이어
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
+            </div>
+            <div class="collapse" id="panelLayer">
+            <div class="card-body small p-2">
+                <div class="mb-2">
+                    <label class="form-label mb-1 fw-bold">배경 지도</label>
+                    <div class="btn-group w-100" role="group">
+                        <button class="btn btn-sm btn-outline-secondary layer-btn active" data-layer="osm" onclick="onBaseLayerChange('osm')">기본</button>
+                        <button class="btn btn-sm btn-outline-secondary layer-btn" data-layer="satellite" onclick="onBaseLayerChange('satellite')">위성</button>
+                        <button class="btn btn-sm btn-outline-secondary layer-btn" data-layer="dark" onclick="onBaseLayerChange('dark')">다크</button>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+                        <input type="checkbox" id="seamarkToggle" onchange="onSeamarkChange(this.checked)">
+                        <i class="bi bi-compass" style="color:#0077be"></i> 해도 오버레이 (OpenSeaMap)
                     </label>
                 </div>
-                {% endfor %}
-                <button class="btn btn-sm btn-outline-primary w-100 mt-2" onclick="applyFilter()">
-                    <i class="bi bi-check"></i> 필터 적용
-                </button>
+                <hr class="my-2">
+                <div class="mb-1">
+                    <label class="form-label mb-1 fw-bold">
+                        <i class="bi bi-globe2"></i> S-57 전자해도 (WMS)
+                    </label>
+                    <input type="text" class="form-control form-control-sm mb-1" id="s57WmsUrl"
+                           placeholder="WMS URL (예: http://서버/geoserver/wms)">
+                    <input type="text" class="form-control form-control-sm mb-1" id="s57WmsLayers"
+                           placeholder="레이어명 (예: enc, s57)" value="enc">
+                    <button class="btn btn-sm btn-outline-info w-100" onclick="applyS57Wms()">
+                        <i class="bi bi-link-45deg"></i> S-57 WMS 연결
+                    </button>
+                    <div class="text-muted mt-1" style="font-size:10px;">
+                        GeoServer + S-57 플러그인 필요
+                    </div>
+                </div>
+                <hr class="my-2">
+                <div class="mb-1">
+                    <label class="form-label mb-1 fw-bold">
+                        <i class="bi bi-image"></i> 이미지 오버레이
+                    </label>
+                    <input type="file" class="form-control form-control-sm mb-1" id="imageOverlayFile" accept="image/*">
+                    <input type="text" class="form-control form-control-sm mb-1" id="imageOverlayName" placeholder="이름 (선택)">
+                    <div class="row g-1 mb-1">
+                        <div class="col-6">
+                            <input type="number" step="any" class="form-control form-control-sm" id="imgMinLat" placeholder="최소 위도">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" step="any" class="form-control form-control-sm" id="imgMaxLat" placeholder="최대 위도">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" step="any" class="form-control form-control-sm" id="imgMinLon" placeholder="최소 경도">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" step="any" class="form-control form-control-sm" id="imgMaxLon" placeholder="최대 경도">
+                        </div>
+                    </div>
+                    <div class="d-flex gap-1 mb-1">
+                        <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="fillProjectBounds()" title="프로젝트 영역 좌표 자동 입력">
+                            <i class="bi bi-bounding-box"></i> 프로젝트 영역
+                        </button>
+                        <button class="btn btn-sm btn-outline-info flex-fill" onclick="uploadImageOverlay()">
+                            <i class="bi bi-upload"></i> 업로드
+                        </button>
+                    </div>
+                    <div id="imageOverlayList"></div>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- 표시 설정 -->
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelDisplay">
+                <i class="bi bi-sliders"></i> 표시 설정
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
+            </div>
+            <div class="collapse" id="panelDisplay">
+            <div class="card-body small">
+                <div class="mb-2">
+                    <label class="form-label mb-0">선 굵기: <span id="lineWidthLabel">2px</span></label>
+                    <input type="range" class="form-range" min="1" max="6" step="0.5" value="2"
+                           id="lineWidthRange" oninput="onLineWidthChange(this.value)">
+                </div>
+                <div class="mb-0">
+                    <label class="form-label mb-0">포인트 간격: <span id="pointIntervalLabel">1개마다</span></label>
+                    <input type="range" class="form-range" min="1" max="50" step="1" value="1"
+                           id="pointIntervalRange" oninput="onPointIntervalChange(this.value)">
+                    <div class="d-flex justify-content-between text-muted" style="font-size:10px; margin-top:-8px;">
+                        <span>전체</span>
+                        <span>50개마다</span>
+                    </div>
+                </div>
+            </div>
             </div>
         </div>
 
         <!-- 선종별 통계 -->
-        <div class="card shadow-sm mb-3">
-            <div class="card-header bg-primary text-white py-2">
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelStats">
                 <i class="bi bi-bar-chart"></i> 선종별 통계
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
             </div>
-            <div class="card-body p-2">
-                <canvas id="typeChart" height="200"></canvas>
+            <div class="collapse" id="panelStats">
+                <div class="card-body p-2">
+                    <canvas id="typeChart" height="200"></canvas>
+                </div>
             </div>
         </div>
 
-        <!-- 게이트라인 -->
-        <div class="card shadow-sm mb-3">
-            <div class="card-header bg-primary text-white py-2">
-                <i class="bi bi-rulers"></i> 게이트라인
+        <!-- 게이트라인 분석 -->
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelGate">
+                <i class="bi bi-signpost-split"></i> 게이트라인 분석
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
             </div>
-            <div class="card-body">
-                <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="startDrawGate()">
-                    <i class="bi bi-plus"></i> 게이트라인 추가
-                </button>
-                <div id="gateLineList"></div>
+            <div class="collapse" id="panelGate">
+                <div class="card-body p-2">
+                    <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="startDrawGate()">
+                        <i class="bi bi-pencil"></i> 지도에서 게이트라인 그리기
+                    </button>
+                    <div class="d-flex align-items-center gap-1 mb-2">
+                        <label class="small text-nowrap mb-0">분포 구간:</label>
+                        <select class="form-select form-select-sm" id="segmentSizeSelect" style="font-size:11px;"
+                                onchange="onSegmentSizeChange(this.value)">
+                            <option value="10">10m</option>
+                            <option value="25">25m</option>
+                            <option value="50">50m</option>
+                            <option value="100" selected>100m</option>
+                            <option value="200">200m</option>
+                            <option value="500">500m</option>
+                        </select>
+                    </div>
+                    <div id="gateLineList">
+                        <p class="text-muted small">게이트라인이 없습니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 다각형 영역 분석 -->
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelPolygon">
+                <i class="bi bi-pentagon"></i> 영역 분석
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
+            </div>
+            <div class="collapse" id="panelPolygon">
+                <div class="card-body p-2">
+                    <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="startDrawPolygon()">
+                        <i class="bi bi-pencil"></i> 지도에서 다각형 그리기
+                    </button>
+                    <div class="mb-2">
+                        <textarea class="form-control form-control-sm" id="drawCoordInput" rows="3"
+                                  placeholder="좌표 직접 입력 (위도, 경도)&#10;34.7500, 128.5000&#10;34.7600, 128.5100&#10;34.7550, 128.5200"></textarea>
+                        <div class="d-flex gap-1 mt-1">
+                            <input type="text" class="form-control form-control-sm" id="drawShapeName" placeholder="영역 이름">
+                            <button class="btn btn-sm btn-outline-info flex-shrink-0" onclick="addAndAnalyzePolygon()" title="좌표 입력으로 영역 분석">
+                                <i class="bi bi-plus-circle"></i> 분석
+                            </button>
+                        </div>
+                    </div>
+                    <div id="analysisPolygonList"></div>
+                </div>
             </div>
         </div>
 
         <!-- 보고서 -->
-        <div class="card shadow-sm mb-3">
-            <div class="card-header bg-primary text-white py-2">
+        <div class="card shadow-sm mb-2">
+            <div class="card-header bg-primary text-white py-2 panel-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#panelReport">
                 <i class="bi bi-file-earmark-text"></i> 보고서
+                <i class="bi bi-chevron-up panel-arrow float-end"></i>
             </div>
-            <div class="card-body">
-                <a href="/api/report/{{ project.id }}/word" class="btn btn-sm btn-outline-primary w-100 mb-2">
-                    <i class="bi bi-file-earmark-word"></i> Word 다운로드
-                </a>
-                <a href="/api/report/{{ project.id }}/pdf" class="btn btn-sm btn-outline-danger w-100">
-                    <i class="bi bi-file-earmark-pdf"></i> PDF 다운로드
-                </a>
+            <div class="collapse" id="panelReport">
+                <div class="card-body">
+                    <a href="/api/report/{{ project.id }}/word" class="btn btn-sm btn-outline-primary w-100 mb-2">
+                        <i class="bi bi-file-earmark-word"></i> Word 다운로드
+                    </a>
+                    <a href="/api/report/{{ project.id }}/pdf" class="btn btn-sm btn-outline-danger w-100">
+                        <i class="bi bi-file-earmark-pdf"></i> PDF 다운로드
+                    </a>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 우측: 지도 + 데이터 -->
-    <div class="col-md-9">
-        <div class="card shadow-sm mb-3">
-            <div class="card-body p-0">
-                <div id="mainMap" style="height: 550px;"></div>
-            </div>
-        </div>
-
-        <!-- 선박 목록 테이블 -->
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-list-ul"></i> 선박 목록</span>
-                <input type="text" class="form-control form-control-sm" style="width: 200px;"
-                       placeholder="선박명/MMSI 검색..." id="shipSearch" onkeyup="filterShipTable()">
-            </div>
-            <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
-                <table class="table table-sm table-hover mb-0" id="shipTable">
-                    <thead class="table-light sticky-top">
-                        <tr>
-                            <th>MMSI</th>
-                            <th>선명</th>
-                            <th>선종</th>
-                            <th>항적수</th>
-                            <th>최초관측</th>
-                            <th>최종관측</th>
-                            <th>조작</th>
-                        </tr>
-                    </thead>
-                    <tbody id="shipTableBody">
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <!-- 우측: 지도 -->
+    <div class="col-md-9 p-0">
+        <div id="mainMap" style="height: calc(100vh - 80px);"></div>
     </div>
 </div>
 
@@ -133,10 +390,56 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <input type="text" class="form-control" id="gateNameInput" placeholder="게이트라인 이름">
+                <input type="text" class="form-control" id="gateNameInput" placeholder="게이트 이름">
             </div>
             <div class="modal-footer">
-                <button class="btn btn-primary" onclick="saveGateLine()">저장</button>
+                <button class="btn btn-primary" onclick="saveGateLine()">저장 및 분석</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 다각형 이름 입력 모달 -->
+<div class="modal fade" id="polygonNameModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">분석 영역 이름</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" class="form-control" id="polygonNameInput" placeholder="영역 이름">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveAnalysisPolygon()">저장 및 분석</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 분석 결과 상세 모달 -->
+<div class="modal fade" id="polygonStatsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="polygonStatsTitle">영역 분석 결과</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="polygonStatsBody">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 게이트라인 상세 통계 모달 -->
+<div class="modal fade" id="gateStatsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="gateStatsTitle">게이트라인 분석 결과</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="gateStatsBody">
             </div>
         </div>
     </div>
@@ -154,9 +457,11 @@ const PROJECT_BOUNDS = {
     maxLon: {{ project.max_lon }}
 };
 const TYPE_STATS = {{ stats.type_stats | tojson }};
+const LENGTH_RANGE = {{ stats.length_range | tojson }};
 </script>
 <script src="/static/js/map.js"></script>
 <script src="/static/js/gate_line.js"></script>
+<script src="/static/js/polygon_analysis.js"></script>
 <script src="/static/js/chart.js"></script>
 <script src="/static/js/project.js"></script>
 {% endblock %}

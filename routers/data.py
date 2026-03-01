@@ -11,14 +11,19 @@ router = APIRouter(prefix="/api/data")
 async def get_tracks(
     request: Request,
     project_id: int,
-    ship_types: Optional[str] = Query(None, description="선종 필터 (콤마 구분)")
+    ship_types: Optional[str] = Query(None, description="선종 필터 (콤마 구분)"),
+    start_date: Optional[str] = Query(None, description="시작일 (YYYY-MM-DD)"),
+    end_date: Optional[str] = Query(None, description="종료일 (YYYY-MM-DD)"),
+    min_length: Optional[float] = Query(None, description="최소 길이 (m)"),
+    max_length: Optional[float] = Query(None, description="최대 길이 (m)")
 ):
     user = get_current_user(request)
     if not user:
         return JSONResponse({"error": "로그인 필요"}, status_code=401)
 
     type_filter = ship_types.split(",") if ship_types else None
-    data = get_project_ais_data(project_id, type_filter)
+    data = get_project_ais_data(project_id, type_filter, start_date, end_date,
+                                 min_length, max_length)
 
     # mmsi별로 그룹핑하여 항적 라인 데이터 생성
     tracks = {}
@@ -30,6 +35,7 @@ async def get_tracks(
                 "ship_name": row.get("ship_name", ""),
                 "category": row.get("category", "Unknown"),
                 "category_kr": row.get("category_kr", "미분류"),
+                "ship_length": row.get("ship_length"),
                 "points": []
             }
         tracks[mmsi]["points"].append({

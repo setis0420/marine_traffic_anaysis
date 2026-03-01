@@ -57,6 +57,18 @@
                                    step="0.0001" required placeholder="132.0000">
                         </div>
                     </div>
+
+                    <h6 class="fw-bold mt-4"><i class="bi bi-clock-history"></i> 항적 리샘플링 간격</h6>
+                    <p class="text-muted small">간격이 짧을수록 항적이 정밀하지만 데이터 양이 많아집니다.</p>
+                    <select class="form-select" name="resample_minutes" id="resample_minutes">
+                        <option value="1">1분 (매우 정밀)</option>
+                        <option value="2">2분</option>
+                        <option value="3">3분</option>
+                        <option value="5" selected>5분 (기본)</option>
+                        <option value="10">10분</option>
+                        <option value="15">15분</option>
+                        <option value="30">30분</option>
+                    </select>
                 </div>
                 <div class="card-footer">
                     <button type="submit" class="btn btn-primary w-100" id="submitBtn">

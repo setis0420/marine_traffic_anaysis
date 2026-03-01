@@ -15,9 +15,40 @@ def get_connection():
     return conn
 
 
+def _migrate_db(conn):
+    """기존 DB 스키마 마이그레이션"""
+    cursor = conn.cursor()
+
+    # ais_data 테이블에 ship_length 컬럼 추가 (기존 DB 호환)
+    cursor.execute("PRAGMA table_info(ais_data)")
+    columns = [row[1] for row in cursor.fetchall()]
+    if 'ship_length' not in columns and len(columns) > 0:
+        cursor.execute("ALTER TABLE ais_data ADD COLUMN ship_length REAL")
+        print("  마이그레이션: ais_data.ship_length 컬럼 추가")
+
+    # projects 테이블에 resample_minutes 컬럼 추가
+    cursor.execute("PRAGMA table_info(projects)")
+    columns = [row[1] for row in cursor.fetchall()]
+    if 'resample_minutes' not in columns and len(columns) > 0:
+        cursor.execute("ALTER TABLE projects ADD COLUMN resample_minutes INTEGER DEFAULT 5")
+        print("  마이그레이션: projects.resample_minutes 컬럼 추가")
+
+    # gate_crossings 테이블에 crossing_position 컬럼 추가
+    cursor.execute("PRAGMA table_info(gate_crossings)")
+    columns = [row[1] for row in cursor.fetchall()]
+    if 'crossing_position' not in columns and len(columns) > 0:
+        cursor.execute("ALTER TABLE gate_crossings ADD COLUMN crossing_position REAL")
+        print("  마이그레이션: gate_crossings.crossing_position 컬럼 추가")
+
+    conn.commit()
+
+
 def init_db():
     conn = get_connection()
     cursor = conn.cursor()
+
+    # 기존 테이블 마이그레이션 (새 컬럼 추가 등)
+    _migrate_db(conn)
 
     cursor.executescript("""
         CREATE TABLE IF NOT EXISTS users (
@@ -39,6 +70,7 @@ def init_db():
             max_lat REAL NOT NULL,
             min_lon REAL NOT NULL,
             max_lon REAL NOT NULL,
+            resample_minutes INTEGER DEFAULT 5,
             created_by INTEGER REFERENCES users(id),
             data_loaded INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -58,6 +90,7 @@ def init_db():
             heading REAL,
             ship_type_code INTEGER,
             nav_status INTEGER,
+            ship_length REAL,
             timestamp TEXT NOT NULL
         );
 
@@ -65,6 +98,7 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_ais_mmsi ON ais_data(project_id, mmsi);
         CREATE INDEX IF NOT EXISTS idx_ais_shiptype ON ais_data(project_id, ship_type_code);
         CREATE INDEX IF NOT EXISTS idx_ais_timestamp ON ais_data(project_id, timestamp);
+        CREATE INDEX IF NOT EXISTS idx_ais_length ON ais_data(project_id, ship_length);
 
         CREATE TABLE IF NOT EXISTS ship_types (
             code INTEGER PRIMARY KEY,
@@ -92,10 +126,37 @@ def init_db():
             ship_name TEXT,
             ship_type_code INTEGER,
             crossing_time TEXT,
-            direction TEXT
+            direction TEXT,
+            crossing_position REAL
         );
 
         CREATE INDEX IF NOT EXISTS idx_gate_crossings ON gate_crossings(gate_line_id);
+
+        CREATE TABLE IF NOT EXISTS analysis_polygons (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            coordinates TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_analysis_polygon_project ON analysis_polygons(project_id);
+
+        CREATE TABLE IF NOT EXISTS image_overlays (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            file_path TEXT NOT NULL,
+            min_lat REAL NOT NULL,
+            max_lat REAL NOT NULL,
+            min_lon REAL NOT NULL,
+            max_lon REAL NOT NULL,
+            opacity REAL DEFAULT 0.7,
+            visible INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_image_overlay_project ON image_overlays(project_id);
     """)
 
     conn.commit()
